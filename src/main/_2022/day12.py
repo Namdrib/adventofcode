@@ -2,7 +2,7 @@
 import sys
 from queue import PriorityQueue
 
-from Coord import Coord2D
+from src.main._2022.Coord import Coord2D
 
 class Day12:
     """

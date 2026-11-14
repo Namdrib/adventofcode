@@ -85,11 +85,14 @@ class Day15:
     Solution for https://adventofcode.com/2022/day/15
     """
 
-    def __init__(self) -> None:
+    def __init__(self, row_to_query: int = 2_000_000, grid_bounds: int = 4_000_000) -> None:
         """
         Constructor
         """
         self.input: list = None
+
+        self.row_to_query: int = row_to_query
+        self.grid_bounds: int = grid_bounds
 
         self.sensors: list = []
 
@@ -142,7 +145,7 @@ class Day15:
         Go through each of the sensors, one-by-one and get their fringes
         """
         for s in self.sensors:
-            s_fringe: set = s.get_fringe_coords(4000000, 4000000)
+            s_fringe: set = s.get_fringe_coords(self.grid_bounds, self.grid_bounds)
 
             yield s_fringe
 
@@ -183,7 +186,7 @@ class Day15:
         Note: this takes about 15 seconds
         """
         # return self.get_occupied_positions_at(10) for the example input
-        return self.get_occupied_positions_at(2000000)
+        return self.get_occupied_positions_at(self.row_to_query)
 
     def part_two(self) -> int:
         """

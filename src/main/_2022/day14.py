@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 import sys
 
-from Coord import Coord2D
+from src.main._2022.Coord import Coord2D
 
 class Day14:
     """
