@@ -1,10 +1,11 @@
 #!/usr/bin/python3
-from pathlib import Path
 import sys
+from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parent.parent.parent.parent))
 
 from src.main.util import helpers
+
 
 class Day{{ day_padded }}:
     """
@@ -51,8 +52,8 @@ def main() -> None:
     solver = Day{{ day_padded }}()
     solver.read_input()
 
-    print(f'Part 1: {solver.part_one()}')
-    print(f'Part 2: {solver.part_two()}')
+    print(f"Part 1: {solver.part_one()}")
+    print(f"Part 2: {solver.part_two()}")
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

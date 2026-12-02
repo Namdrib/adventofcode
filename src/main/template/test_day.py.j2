@@ -1,8 +1,9 @@
-from pathlib import Path
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from src.main._{{ year }}.day{{ day_padded }} import Day{{ day_padded }} as Day
+
 
 class TestDay{{ day_padded }}(unittest.TestCase):
 
@@ -12,11 +13,12 @@ class TestDay{{ day_padded }}(unittest.TestCase):
     def test_sample_input(self):
         solver = Day()
         with open(f"{self.my_dir}/day{{ day_padded }}_01.in") as f:
-            with patch('sys.stdin', f):
+            with patch("sys.stdin", f):
                 solver.read_input()
 
         self.assertEqual(solver.part_one(), 1)
         self.assertEqual(solver.part_two(), 1)
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     unittest.main()
