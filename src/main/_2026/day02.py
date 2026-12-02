@@ -1,13 +1,14 @@
 #!/usr/bin/python3
-from collections import Counter
 import itertools
-from pathlib import Path
 import sys
+from collections import Counter
+from pathlib import Path
 from typing import Generator
 
 sys.path.append(str(Path(__file__).resolve().parent.parent.parent.parent))
 
 from src.main.util import helpers
+
 
 class Day02:
     """
@@ -20,7 +21,7 @@ class Day02:
         """
         self.input: list = None
 
-        self.path: str = 'roygbv'
+        self.path: str = "roygbv"
 
     def read_input(self) -> None:
         """
@@ -40,7 +41,7 @@ class Day02:
         :type current_position: int
         :param instruction: The next location to travel to - one char
         :type instruction: str
-        :return: The distance requried to travel from the current position to the next instance of the instruction
+        :return: The distance required to travel from the current position to the next instance of the instruction
         :rtype: int
         """
         current_position %= len(self.path)
@@ -74,12 +75,14 @@ class Day02:
             cumulative_distance += distance
         return cumulative_distance
 
-    def generate_potential_programs(self, instruction_counter: Counter) -> Generator[str, None, None]:
+    def generate_potential_programs(
+        self, instruction_counter: Counter
+    ) -> Generator[str, None, None]:
         """
         Generate every potential program, optimising for highest travel distance
         Used in part 2
 
-        :param path_counter: A coutner with each colour in the instructions, and
+        :param path_counter: A counter with each colour in the instructions, and
         how many times they appear
         :type path_counter: Counter
         :yield: A new program
@@ -88,7 +91,7 @@ class Day02:
         # Try every colour order
         for permutation in itertools.permutations(instruction_counter):
             # Create a program using every instance of that colour, in a row
-            yield ''.join(inst * instruction_counter[inst] for inst in permutation)
+            yield "".join(inst * instruction_counter[inst] for inst in permutation)
 
     def part_one(self) -> int:
         """
@@ -112,24 +115,27 @@ class Day02:
         - Trying every permutation of the program will not scale well, and will
           often lead to suboptimal paths with no good way to prune the search
           space
-          This grows as O(2^n), where n is the length of the path
+          Grows in O(n!), where n is the length of the path
         - Instead, we can try every permutation of colour, as they should always
-          be grouped together. This leverages obervation 1
-          Grows in O(2^m), where m is the number of distinct colours
+          be grouped together. This leverages observation 1
+          Grows in O(m!), where m is the number of distinct colours
         - This saves having to come up with a NeatAlgorithm that leverages
           observation 2 to optimise the search space
         """
         path_counter: Counter = Counter(self.input)
 
         max_distance: int = 0
-        for potential_path in self.generate_potential_programs(path_counter):
+        for potential_program in self.generate_potential_programs(path_counter):
 
-            distance = self.calculate_distance_travelled_using_program(potential_path)
+            distance = self.calculate_distance_travelled_using_program(
+                potential_program
+            )
 
             if distance > max_distance:
                 max_distance = distance
 
         return max_distance
+
 
 def main() -> None:
     """
@@ -138,8 +144,9 @@ def main() -> None:
     solver = Day02()
     solver.read_input()
 
-    print(f'Part 1: {solver.part_one()}')
-    print(f'Part 2: {solver.part_two()}')
+    print(f"Part 1: {solver.part_one()}")
+    print(f"Part 2: {solver.part_two()}")
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     main()
