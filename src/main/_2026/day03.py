@@ -152,34 +152,35 @@ class Day03:
         # For each position in the grid
         for y, row in enumerate(self.grid):
             for x, _ in enumerate(row):
-                # For each size square that could start at the position, growing
-                # out to the bottom right
-                max_dy: int = len(self.grid) - y
-                max_dx: int = len(row) - x
+                if self.grid[y][x] == '#':
+                    # For each size square that could start at the position, growing
+                    # out to the bottom right
+                    max_dy: int = len(self.grid) - y
+                    max_dx: int = len(row) - x
 
-                if part_two:
-                    # Calculate squares with offsets in both dimensions
-                    for dy in range(0, max_dy):
-                        for dx in range(0, max_dx):
-                            # Ignore squares with size 0
-                            if dy == 0 and dx == 0:
-                                continue
+                    if part_two:
+                        # Calculate squares with offsets in both dimensions
+                        for dy in range(0, max_dy):
+                            for dx in range(0, max_dx):
+                                # Ignore squares with size 0
+                                if dy == 0 and dx == 0:
+                                    continue
 
-                            if self.has_square(x, y, dx, dy):
-                                # Hack to prevent double-counting a perfect
-                                # square, since the top-left corner and
-                                # bottom-right corners with flipped dx and dy
-                                # will result in the same square
-                                if dy == 0 or dx == 0:
-                                    num_squares += 0.5
-                                else:
-                                    num_squares += 1
+                                if self.has_square(x, y, dx, dy):
+                                    # Hack to prevent double-counting a perfect
+                                    # square, since the top-left corner and
+                                    # bottom-right corners with flipped dx and dy
+                                    # will result in the same square
+                                    if dy == 0 or dx == 0:
+                                        num_squares += 0.5
+                                    else:
+                                        num_squares += 1
 
-                else:
-                    # The size is effectively an offset in only one dimension
-                    for size in range(1, min(max_dx, max_dy)):
-                        if self.has_square(x, y, size, 0):
-                            num_squares += 1
+                    else:
+                        # The size is effectively an offset in only one dimension
+                        for size in range(1, min(max_dx, max_dy)):
+                            if self.has_square(x, y, size, 0):
+                                num_squares += 1
 
         return int(num_squares)
 
@@ -192,7 +193,6 @@ class Day03:
     def part_two(self) -> int:
         """
         Return the number of rotated squares formed by # in the grid
-        Takes about 20 seconds to run :(
         """
         return self.count_squares(True)
 
