@@ -147,7 +147,7 @@ class Day03:
         :return: The number of squares in self.grid
         :rtype: int
         """
-        num_squares: float = 0.0
+        num_squares: int = 0
 
         # For each position in the grid
         for y, row in enumerate(self.grid):
@@ -161,20 +161,16 @@ class Day03:
                     if part_two:
                         # Calculate squares with offsets in both dimensions
                         for dy in range(0, max_dy):
-                            for dx in range(0, max_dx):
-                                # Ignore squares with size 0
-                                if dy == 0 and dx == 0:
-                                    continue
-
+                            # If dx and dy could both be 0 (but not at the same
+                            # time), we would count perfect squares twice: Once
+                            # from the top-left corner, and again from the
+                            # bottom-right corner.
+                            # For example, these describe equivalent squares:
+                            # - x=1 y=1 dx=0 dy=2
+                            # - x=3 y=3 dx=2 dy=0
+                            for dx in range(1, max_dx):
                                 if self.has_square(x, y, dx, dy):
-                                    # Hack to prevent double-counting a perfect
-                                    # square, since the top-left corner and
-                                    # bottom-right corners with flipped dx and dy
-                                    # will result in the same square
-                                    if dy == 0 or dx == 0:
-                                        num_squares += 0.5
-                                    else:
-                                        num_squares += 1
+                                    num_squares += 1
 
                     else:
                         # The size is effectively an offset in only one dimension
@@ -182,7 +178,7 @@ class Day03:
                             if self.has_square(x, y, size, 0):
                                 num_squares += 1
 
-        return int(num_squares)
+        return num_squares
 
     def part_one(self) -> int:
         """
