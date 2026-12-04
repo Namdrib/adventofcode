@@ -1,16 +1,12 @@
 #!/usr/bin/python3
-from collections import namedtuple
-import math
-from queue import PriorityQueue
 import sys
+from itertools import batched
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parent.parent.parent.parent))
 
 from src.main.util import helpers
 
-
-BarcodeMatch: namedtuple = namedtuple("BarcodeMatch", ["length", "misses", "instruction"])
 
 class Day04:
     """
@@ -24,8 +20,6 @@ class Day04:
         self.input: list = None
         self.barcodes: list = None
 
-        self.colours: str = "roygbv"
-
     def read_input(self) -> None:
         """
         Read input from stdin and parse it into a useful data structure
@@ -36,97 +30,101 @@ class Day04:
 
         self.barcodes = list(self.input)
 
-    def generate_new_barcode(self, instructions: str, target_length: int):
-        # Print the new barcode from the given instructions
-        num_repeats: int = math.ceil(target_length / len(instructions))
-        new_barcode: str = instructions * num_repeats
-
-        # Truncate it to the right length
-        return new_barcode[0:target_length]
-
-    def partial_instruction_matches_barcode(self, barcode: str, partial_instruction: str) -> float:
+    def column_is_satisfied_by_one_colour(self, batches: list, column: int) -> bool:
         """
-        Return how close of a match the partial instruction would be for the
-        barcode. 0 is perfect match. Higher numbers are more wrong
+        Return whether a given column in a batch is satisfiable by one colour
 
-        :param barcode: The original barcode we are trying to match
+        :param batches: A 2D grid of strings
+        :type batches: list
+        :param column: The column of batches to inspect
+        :type column: int
+        :return: True if one colour is able to fill an entire column
+        :rtype: bool
+        """
+        used_colours: set = set(row[column] for row in batches)
+        used_colours -= set("?")
+        return len(used_colours) <= 1
+
+    def get_min_instruction_size_for_barcode(self, barcode: str) -> int:
+        """
+        Return the minimum size of instructions required to re-create a barcode
+
+        :param barcode: The barcode to re-create
         :type barcode: str
-        :param partial_instruction: The partial instruction to generate a new
-        barcode from
-        :type partial_instruction: str
-        :return: The number of mismatching characters between the original and
-        new barcodes
+        :return: The number of instructions required to re-create the barcode
         :rtype: int
         """
-        # print(f"Trying to create {barcode} with {partial_instruction}")
-        new_barcode: str = self.generate_new_barcode(partial_instruction, len(barcode))
 
-        # print(f"Comparing {barcode=}, {new_barcode=}")
+        # Best case, instruction size is 1
+        # Worse case, instruction size is the same as the barcode
+        for size in range(1, len(barcode) + 1):
+            # Any incomplete rows will be filled with question marks to make the
+            # grid even
+            # Check to see if all rows are compatible with each other
 
-        misses: int = 0
-        for new, orig in zip(new_barcode, barcode):
-            if orig not in [new, '?']:
-                misses += 1
+            # For example, the barcode "?rv" can be broken up into batches of
+            # size 1, 2, and 3:
 
-        return misses
+            # Not compatible: The first column contains more than one colour
+            # size_1 = [
+            #   "?",
+            #   "r",
+            #   "v",
+            # ]
 
-    def generate_minimum_instruction_for_barcode(self, barcode: str):
-        # Limit the search space to colours known to be in the original barcode
-        potential_colours: set = set(barcode) & set(self.colours)
+            # Compatible: The first column is either all ? or v, and the second
+            # column is either all r or ?
+            # size_2 = [
+            #   "?r",
+            #   "v?"
+            # ]
 
-        if set(barcode) == set("?"):
-            return BarcodeMatch(1, 0, "r")
+            # Compatible: Each column only contains the colour in the first row
+            # size_3 = [
+            #   "?rv"
+            # ]
 
-        # Since we want the minimum length required, start from the smallest
-        # length and build up until we find instructions that match the barcode
-        fringe: PriorityQueue = PriorityQueue()
-        for colour in potential_colours:
-            misses: int = self.partial_instruction_matches_barcode(barcode, colour)
-            candidate = BarcodeMatch(len(colour), misses, colour)
-            fringe.put(candidate)
+            # Break the barcode up into chunks of size N
+            # The last chunk may be smaller than N
+            # Converting to a string makes it easier to pad in the next step
+            batches = list("".join(x) for x in batched(barcode, size))
 
-        while not fringe.empty():
-            # Get the partial instruction that has been the closest match so far
-            current = fringe.get()
+            # Pad out the last row with question marks
+            length_diff: int = len(batches[0]) - len(batches[-1])
+            batches[-1] += "?" * length_diff
 
-            if current.misses == 0:
-                return current
+            # An instruction set is compatible if, for each column c, every
+            # character in c can be satisfied by one colour
+            all_columns_compatible: bool = all(
+                self.column_is_satisfied_by_one_colour(batches, column)
+                for column in range(len(batches[0]))
+            )
 
-            # Hopefully this never happens
-            if current.length > len(barcode):
-                continue
+            # If all columns are compatible, use these instructions
+            if all_columns_compatible:
+                return size
 
-            for colour in potential_colours:
-                new_ins: str = current.instruction + colour
-                misses: int = self.partial_instruction_matches_barcode(barcode, new_ins)
-
-                candidate = BarcodeMatch(len(new_ins), misses, new_ins)
-                fringe.put(candidate)
-
-        # This should only be reached if the barcode was all question marks
-        return BarcodeMatch(1, 0, 'r')
+        return len(barcode)
 
     def part_one(self) -> int:
         """
-        Return the total number of required instructions needed to print the new
-        barcodes
+        Return the total number of required instructions needed to print each of
+        the new barcodes
         """
-        new_barcodes: list = []
+        num_instructions: int = 0
 
         for barcode in self.barcodes:
-            new_barcode = self.generate_minimum_instruction_for_barcode(barcode)
-            print(new_barcode)
-            new_barcodes.append(new_barcode)
-
-        return sum(x.length for x in new_barcodes)
+            num_instructions += self.get_min_instruction_size_for_barcode(barcode)
+        return num_instructions
 
     def part_two(self) -> int:
         """
-        Return the ...
+        Return the total number of required instructions needed to print the
+        input as a single long barcode
         """
-        count: int = 0
+        long_barcode = "".join(self.input)
+        return self.get_min_instruction_size_for_barcode(long_barcode)
 
-        return count
 
 def main() -> None:
     """
@@ -137,6 +135,7 @@ def main() -> None:
 
     print(f"Part 1: {solver.part_one()}")
     print(f"Part 2: {solver.part_two()}")
+
 
 if __name__ == "__main__":
     main()
