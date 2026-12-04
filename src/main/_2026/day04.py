@@ -54,10 +54,11 @@ class Day04:
         :return: The number of instructions required to re-create the barcode
         :rtype: int
         """
-
-        # Best case, instruction size is 1
+        # Best case, instruction size is the number of distinct colours used
         # Worse case, instruction size is the same as the barcode
-        for size in range(1, len(barcode) + 1):
+        known_colours: set = set(barcode) - set("?")
+        min_length: int = max(1, len(known_colours))
+        for size in range(min_length, len(barcode) + 1):
             # Any incomplete rows will be filled with question marks to make the
             # grid even
             # Check to see if all rows are compatible with each other
