@@ -34,15 +34,18 @@ class Day05:
         self.buttons = raw_input.split()
 
     @staticmethod
-    def run_operation(button: str, value: int) -> int:
+    def press_button(button: str, value: int, max_digits: int = 0) -> int:
         """
-        Apply the operation of a button. Return the new value. Does not care
-        about result length
+        Apply the operation of a button. If the length of the new value would
+        exceed max_digits digits, return the original value
 
         :param button: The button to press, including the [brackets] around it
         :type button: str
         :param value: The original value
         :type value: int
+        :param max_digits: If non-zero, the maximum length of the new value,
+        defaults to 0.
+        :type max_digits: int, optional
         :return: The new value after applying the operation
         :rtype: int
         """
@@ -83,25 +86,6 @@ class Day05:
             else:
                 new_value = value * 10 + a
 
-        return new_value
-
-    @staticmethod
-    def press_button(button: str, value: int, max_digits: int = 0) -> int:
-        """
-        Return the new value after pressing a button. If the length of the new
-        value would exceed max_digits digits, return the original value
-
-        :param button: The button to press, including the [brackets] around it
-        :type button: str
-        :param value: The original value
-        :type value: int
-        :param max_digits: If non-zero, the maximum length of the new value,
-        defaults to 0.
-        :type max_digits: int, optional
-        :return: The value after pressing the button
-        :rtype: int
-        """
-        new_value: int = Day05.run_operation(button, value)
         if max_digits and len(str(new_value)) > max_digits:
             return value
         return new_value
