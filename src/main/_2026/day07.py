@@ -10,12 +10,19 @@ from src.main.util import helpers
 
 class Location:
     def __init__(
-        self, name: str, coords: helpers.Point, parents: list, relation: str
+        self, name: str
     ) -> None:
-        self.name = name
-        self.coords = coords
-        self.parents = parents
-        self.relation = relation
+        self.name: str = name
+        self.coords: helpers.Point = None
+
+        # My coordinates can by derived from my relationship with my parents
+        # I can have more than one of the same type of relationship
+        # For example, I can be between two different pairs of points, or be
+        # relative to multiple points
+        # Examples:
+        # { ("A"): "+1,+2" } -> I am +1,+2 from A
+        # { ("B", "C"): "between" } -> I am between B and C
+        self.p_relations: dict = {}
 
     def locate(self, locations: dict) -> helpers.Point:
         """
@@ -28,41 +35,40 @@ class Location:
         :rtype: helpers.Point
         """
         if self.coords is None:
-            # This location is relative to its one parent
-            if "," in self.relation:
-                parent_coord = locations[self.parents[0]].locate(locations)
-                p_x = parent_coord.x
-                p_y = parent_coord.y
+            for parents, relation in self.p_relations.items():
+                # This location is relative to its one parent
+                if "," in relation:
+                    parent_coord = locations[parents[0]].locate(locations)
+                    if parent_coord:
+                        p_x = parent_coord.x
+                        p_y = parent_coord.y
 
-                my_x, my_y = [int(x) for x in self.relation.split(",")]
+                        my_x, my_y = [int(x) for x in relation.split(",")]
 
-                self.coords = helpers.Point(p_x + my_x, p_y + my_y)
+                        self.coords = helpers.Point(p_x + my_x, p_y + my_y)
 
-            # This location is between its two parents
-            elif self.relation == "between":
-                # Find the coords of the two parents
-                left = locations[self.parents[0]].locate(locations)
-                right = locations[self.parents[1]].locate(locations)
+                # This location is between its two parents
+                elif relation == "between":
+                    # Find the coords of the two parents
+                    left = locations[parents[0]].locate(locations)
+                    right = locations[parents[1]].locate(locations)
 
-                # Calculate the mid-point of them
-                new_x = math.floor((left.x + right.x) / 2)
-                new_y = math.floor((left.y + right.y) / 2)
+                    if left and right:
 
-                # Update our own coords
-                self.coords = helpers.Point(new_x, new_y)
+                        # Calculate the mid-point of them
+                        new_x = math.floor((left.x + right.x) / 2)
+                        new_y = math.floor((left.y + right.y) / 2)
 
-            else:
-                print(f"Unexpected relation {self.relation} {self.parents}")
+                        # Update our own coords
+                        self.coords = helpers.Point(new_x, new_y)
+
+                else:
+                    print(f"Unexpected relation {relation} {parents}")
 
         return self.coords
 
     def __str__(self) -> str:
-        # We've been fully worked out
-        if self.coords is not None:
-            return f"{self.name} ({str(self.coords)})"
-
-        # Give our position relative to our parent(s)
-        return f"{self.name} {self.relation} {','.join(self.parents)}"
+        return f"{self.name} {self.coords} {self.p_relations}"
 
 
 class Day07:
@@ -92,32 +98,49 @@ class Day07:
         raw_input = sys.stdin.read()
         self.input = raw_input.splitlines()
 
+        # First pass: Create and store a Location object for each name
+        # This is so we don't accidentally create duplicate objects for the same
+        # name later
         for item in self.input:
             tokens = item.split()
 
             name = tokens[0]
-            coords = None
-            parents = []
-            relation = None
+            if name not in self.locations:
+                self.locations[name] = Location(name)
+
+            if tokens[2] == "between":
+                name = tokens[3]
+                if name not in self.locations:
+                    self.locations[name] = Location(name)
+                name = tokens[5]
+                if name not in self.locations:
+                    self.locations[name] = Location(name)
+
+            elif tokens[3] == "from":
+                name = tokens[-1]
+                if name not in self.locations:
+                    self.locations[name] = Location(name)
+
+        # Second pass: Populate the now-created locations with information
+        for item in self.input:
+            tokens = item.split()
+
+            name = tokens[0]
+            location = self.locations[name]
+            p_relations: dict = location.p_relations
 
             if tokens[2] == "at":
                 x, y = [int(x) for x in tokens[-1].split(",", 1)]
-                coords = helpers.Point(x, y)
+                location.coords = helpers.Point(x, y)
 
             elif tokens[2] == "between":
-                parents = [tokens[3], tokens[5]]
-                relation = "between"
+                location.p_relations[(tokens[3], tokens[5])] = "between"
 
             elif tokens[-2] == "from":
-                relation = tokens[2]
-                parents = [tokens[-1]]
+                location.p_relations[(tokens[-1],)] = tokens[2]
 
             else:
                 print(f"Bad input parsing for {item}")
-
-            location = Location(name, coords, parents, relation)
-
-            self.locations[name] = location
 
     def part_one(self) -> str:
         """
