@@ -16,7 +16,7 @@ class TestDay06(unittest.TestCase):
             with patch("sys.stdin", f):
                 solver.read_input()
 
-        self.assertEqual(solver.part_one(), 1)
+        self.assertEqual(solver.part_one(), 6)
         self.assertEqual(solver.part_two(), 1)
 
 

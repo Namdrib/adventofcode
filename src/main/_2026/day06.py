@@ -1,7 +1,8 @@
 #!/usr/bin/python3
-from copy import deepcopy
 import math
 import sys
+from collections import defaultdict
+from copy import deepcopy
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parent.parent.parent.parent))
@@ -19,8 +20,9 @@ class Day06:
         Constructor
         """
         self.input: list = None
-
-        self.grid: dict = {}
+        # Adjacency list of each light's ID and which other lights it's
+        # connected to
+        self.adj_list: defaultdict = defaultdict(list)
 
     def read_input(self) -> None:
         """
@@ -38,32 +40,24 @@ class Day06:
             dests: list = [int(x) for x in dests_raw.split(",")]
 
             for dest in dests:
-                if source in self.grid:
-                    self.grid[source].append(dest)
-                else:
-                    self.grid[source] = [dest]
+                self.adj_list[source].append(dest)
+                self.adj_list[dest].append(source)
 
-                if dest in self.grid:
-                    self.grid[dest].append(source)
-                else:
-                    self.grid[dest] = [source]
-
-        for source, dests in self.grid.items():
+        for source, dests in self.adj_list.items():
             print(f"{source} -> {dests}")
-        print(f"{len(self.grid)=}")
 
     def find_middle_light(self) -> int:
         """
         Find the middle light by:
           - Make a copy of the original lights
-          - Repeat this process until ther eis only 1 light left:
+          - Repeat this process until there is only 1 light left:
             - Delete all the border lgihts
 
         :return: The ID of the middle light
         :rtype: int
         """
         # Make a copy of the original lights adjacency matrix
-        lights_copy: dict = deepcopy(self.grid)
+        lights_copy: dict = deepcopy(self.adj_list)
 
         # For there to be exactly one centre light, the lights form a perfect
         # n*n grid, where n is odd
@@ -72,18 +66,17 @@ class Day06:
         # the centre
         # If there are 9 lights, there are arranged in a 3x3 grid, and we want
         # to remove the outer layer only
-        num_lights: int = len(self.grid)
+        num_lights: int = len(self.adj_list)
         grid_face_length = math.sqrt(num_lights)
         num_iterations = math.floor(grid_face_length / 2)
 
         for n in range(num_iterations):
-            print(f"{n=}: {lights_copy=}")
             # Remove the outer layer of lights
             new_lights_copy: dict = deepcopy(lights_copy)
 
             for light, dests in lights_copy.items():
-                # All the outer edges will only have 2 connections
-                # All the outer corners will have 3
+                # All the outer edges will have 3 connections
+                # All the outer corners will have 2
                 if len(dests) in [2, 3]:
                     # Remove the light and all connections referring to it
                     new_lights_copy.pop(light)
@@ -91,7 +84,7 @@ class Day06:
                         if light in dests2:
                             try:
                                 new_lights_copy[light2].remove(light)
-                            except KeyError:
+                            except KeyError, ValueError:
                                 pass
 
             lights_copy = new_lights_copy
