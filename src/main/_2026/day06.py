@@ -4,6 +4,7 @@ import sys
 from collections import defaultdict
 from copy import deepcopy
 from pathlib import Path
+from queue import Queue
 
 sys.path.append(str(Path(__file__).resolve().parent.parent.parent.parent))
 
@@ -91,6 +92,85 @@ class Day06:
 
         return next(iter(lights_copy))
 
+    def steps_to_ids(self, adj_list: dict, start_id: int, target_ids: list) -> dict:
+        """
+        For a given start ID, find the individual Manhattan distance to each of
+        the listed target IDs
+        Return a dict of {target_id: manhattan_distance}
+
+        :param adj_list: Adjacency list of each ID and all the connected IDs
+        :type adj_list: dict
+        :param start_id: The ID of a starting point in the grid of lights
+        :type start_id: int
+        :param target_ids: The IDs to find distances to
+        :type target_ids: list
+        :return: Manhattan distance to each of the target IDs
+        :rtype: dict
+        """
+        # From the start ID, perform breadth-first search until all the target
+        # IDs have been seen
+        # Keep track of how many steps it takes to reach each target ID
+
+        # Each element of the queue is a tuple of (ID, cumulative distance)
+        # Since the cost/distance from a given ID to any neighbour is always 1,
+        # there's no need for a priority queue
+        fringe: Queue = Queue()
+        fringe.put((start_id, 0))
+        seen: set = set()
+
+        distances: dict = {}
+
+        while fringe.qsize() != 0:
+            current: tuple = fringe.get()
+
+            if current[0] in seen:
+                continue
+
+            # Found a target, record the distance so far
+            if current[0] in target_ids:
+                distances[current[0]] = current[1]
+
+            # Found all our targets, exit early
+            if len(distances) == len(target_ids):
+                break
+
+            # Check all neighbours
+            for neighbour_id in adj_list[current[0]]:
+                fringe.put((neighbour_id, current[1] + 1))
+
+            seen.add(current[0])
+
+        return distances
+
+    def find_coordinates_of_id(self, target_id: int, reference_points: dict):
+        distances_to_reference_points: dict = self.steps_to_ids(
+            self.adj_list, target_id, reference_points.keys()
+        )
+
+        reachable_locations: list = []
+        for ref_id, distance in distances_to_reference_points.items():
+            print(f"Generating all points reachable in {distance} steps from {ref_id}")
+            all_reachable_points: set = helpers.get_grid_diamond(
+                reference_points[ref_id].x, reference_points[ref_id].y, distance
+            )
+            inner_reachable_points: set = helpers.get_grid_diamond(
+                reference_points[ref_id].x, reference_points[ref_id].y, distance - 1
+            )
+
+            # A set of tuple(x, y) of each point exactly distance steps away
+            outer_reachable_points: set = all_reachable_points - inner_reachable_points
+            reachable_locations.append(outer_reachable_points)
+
+        candidate_locations: set = set.intersection(*reachable_locations)
+        # There can be multiple candidate locations
+        # I need another reference point to work with
+        # How can I work out either of the following to add another known
+        # reference point
+        # - The coordinates of the middle of the grid
+        # - Any of the extreme corners of the grid
+        print(f"{candidate_locations=}")
+        return next(iter(candidate_locations))
+
     def part_one(self) -> int:
         """
         Return the ID of the light in the middle of the grid
@@ -99,11 +179,26 @@ class Day06:
 
     def part_two(self) -> str:
         """
-        Return the ...
+        Return the co-ordinates of the light with a given ID
         """
-        count: int = 0
+        example_reference_coordinates: dict = {
+            1: helpers.Point(11, 20),
+            2: helpers.Point(10, 22),
+            3: helpers.Point(12, 20),
+        }
+        reference_coordinates: dict = {
+            1: helpers.Point(47, 30),
+            2: helpers.Point(29, 59),
+            3: helpers.Point(56, 35),
+        }
 
-        return count
+        middle_light_id = self.find_middle_light()
+
+        # If target is set to 6, there are two candiate locations
+        location = self.find_coordinates_of_id(7, example_reference_coordinates)
+        # location = self.find_coordinates_of_id(2026, reference_coordinates)
+        return f"{location[0]},{location[1]}"
+
 
 def main() -> None:
     """
@@ -113,7 +208,9 @@ def main() -> None:
     solver.read_input()
 
     print(f"Part 1: {solver.part_one()}")
+    # Not 33,46
     print(f"Part 2: {solver.part_two()}")
+
 
 if __name__ == "__main__":
     main()
