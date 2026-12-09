@@ -142,14 +142,14 @@ class Day06:
 
         return distances
 
-    def find_coordinates_of_id(self, target_id: int, reference_points: dict):
+    def find_possible_coordinates_of_id(self, target_id: int, reference_points: dict):
         distances_to_reference_points: dict = self.steps_to_ids(
             self.adj_list, target_id, reference_points.keys()
         )
 
         reachable_locations: list = []
         for ref_id, distance in distances_to_reference_points.items():
-            print(f"Generating all points reachable in {distance} steps from {ref_id}")
+            print(f"Generating all points exactly {distance} steps from {ref_id}")
             all_reachable_points: set = helpers.get_grid_diamond(
                 reference_points[ref_id].x, reference_points[ref_id].y, distance
             )
@@ -161,15 +161,10 @@ class Day06:
             outer_reachable_points: set = all_reachable_points - inner_reachable_points
             reachable_locations.append(outer_reachable_points)
 
+        # At this point, there might be multiple candidate locations
         candidate_locations: set = set.intersection(*reachable_locations)
-        # There can be multiple candidate locations
-        # I need another reference point to work with
-        # How can I work out either of the following to add another known
-        # reference point
-        # - The coordinates of the middle of the grid
-        # - Any of the extreme corners of the grid
-        print(f"{candidate_locations=}")
-        return next(iter(candidate_locations))
+        print(f"Possible locations for {target_id=}: {candidate_locations=}")
+        return candidate_locations
 
     def part_one(self) -> int:
         """
@@ -180,6 +175,9 @@ class Day06:
     def part_two(self) -> str:
         """
         Return the co-ordinates of the light with a given ID
+
+        This solution is really bad because it means we are re-calculating the
+        same points and distances over and over again
         """
         example_reference_coordinates: dict = {
             1: helpers.Point(11, 20),
@@ -192,13 +190,38 @@ class Day06:
             3: helpers.Point(56, 35),
         }
 
-        middle_light_id = self.find_middle_light()
+        # Make an alias so we can easily switch which inputs to use
+        light_to_find: int = 2026
+        refs_to_use: dict = reference_coordinates
 
-        # If target is set to 6, there are two candiate locations
-        location = self.find_coordinates_of_id(7, example_reference_coordinates)
-        # location = self.find_coordinates_of_id(2026, reference_coordinates)
+        locations: set = self.find_possible_coordinates_of_id(light_to_find, refs_to_use)
+
+        # If there is more than one possible location, try to find another light
+        # whose coordinates we can use to narrow down the candidates
+        while len(locations) > 1:
+
+            for id_ in self.adj_list.keys():
+
+                if id_ in refs_to_use:
+                    continue
+
+                # Is this light's coordinates known exactly?
+                possible_locations: set = self.find_possible_coordinates_of_id(id_, refs_to_use)
+                if len(possible_locations) == 1:
+                    coords: tuple = next(iter(possible_locations))
+                    refs_to_use[id_] = helpers.Point(coords[0], coords[1])
+
+                    # Now that we have updated information, try to find our
+                    # light again
+                    # If there are multiple locations, keep searching for other
+                    # lights
+                    updated_locations = self.find_possible_coordinates_of_id(light_to_find, refs_to_use)
+                    locations = locations & updated_locations
+                    if len(locations) == 1:
+                        break
+
+        location: tuple = next(iter(locations))
         return f"{location[0]},{location[1]}"
-
 
 def main() -> None:
     """
@@ -208,7 +231,6 @@ def main() -> None:
     solver.read_input()
 
     print(f"Part 1: {solver.part_one()}")
-    # Not 33,46
     print(f"Part 2: {solver.part_two()}")
 
 
