@@ -17,7 +17,7 @@ class TestDay10(unittest.TestCase):
                 solver.read_input()
 
         self.assertEqual(solver.part_one(), 48384)
-        self.assertEqual(solver.part_two(), 1)
+        self.assertEqual(solver.part_two(), 11424)
 
 
 if __name__ == "__main__":
