@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-from queue import Queue
+from queue import PriorityQueue
 import sys
 from pathlib import Path
 
@@ -7,6 +7,23 @@ sys.path.append(str(Path(__file__).resolve().parent.parent.parent.parent))
 
 from src.main.util import helpers
 
+class Node:
+    def __init__(self, position: helpers.Point, target: helpers.Point, running_cost: int) -> None:
+        self.position = position
+        self.target = target
+        self.running_cost = running_cost
+
+    def is_on_target(self) -> bool:
+        return self.position == self.target
+
+    def min_remaining_cost(self) -> int:
+        return abs(self.position.x - self.target.x) + abs(self.position.y - self.target.x)
+
+    def total_cost(self) -> int:
+        return self.running_cost + self.min_remaining_cost()
+
+    def __lt__(self, other):
+        return self.total_cost() < other.total_cost()
 
 class Day10:
     """
@@ -72,24 +89,30 @@ class Day10:
         robot_pos: helpers.Point,
         shelter_pos: helpers.Point
     ) -> int:
-
-        fringe: Queue = Queue()
-        fringe.put((robot_pos, 0))
+        fringe: PriorityQueue = PriorityQueue()
+        fringe.put(Node(robot_pos, shelter_pos, 0))
 
         seen: set = set()
 
         while fringe.qsize() != 0:
-            current: tuple = fringe.get()
-            if current[0] == shelter_pos:
-                print(f"Solved for {robot_pos=}, {shelter_pos=}: {current[1]}")
-                return current[1]
+            current: Node = fringe.get()
+            if current.is_on_target():
+                return current.running_cost
 
-            for neighbour in helpers.get_neighbours(current[0].x, current[0].y, grid, helpers.cardinal_directions):
-                if grid[neighbour.y][neighbour.x] != "#":
-                    if neighbour not in seen:
-                        fringe.put((neighbour, current[1]+1))
+            for neighbour in helpers.get_neighbours(
+                current.position.x,
+                current.position.y,
+                grid,
+                helpers.cardinal_directions
+            ):
+                if grid[neighbour.y][neighbour.x] == "#":
+                    continue
+                if neighbour in seen:
+                    continue
 
-            seen.add(current[0])
+                fringe.put(Node(neighbour, shelter_pos, current.running_cost + 1))
+
+            seen.add(current.position)
 
     def part_one(self) -> int:
         """
@@ -99,15 +122,14 @@ class Day10:
         """
         count: int = 1
 
-        for i, region in enumerate(self.regions):
-            print(f"Looking at region {i} (p1)")
+        for region in self.regions:
             robot_positions, shelter_positions = self.find_points_of_interest(region)
 
-            region_value: int = 0
+            num_instructions: int = 0
             for robot_pos, shelter_pos in zip(robot_positions, shelter_positions):
-                region_value += self.solve_grid(region, robot_pos, shelter_pos)
+                num_instructions += self.solve_grid(region, robot_pos, shelter_pos)
 
-            count *= region_value
+            count *= num_instructions
 
         return count
 
