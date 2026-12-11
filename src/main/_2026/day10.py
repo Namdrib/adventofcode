@@ -109,34 +109,12 @@ class Region:
         Return the number of instructions required to send a specific robot to
         its shelter
 
-        Uses A*
+        Assumes all the answers are conveniently already available
 
         :return: Number of instructions
         :rtype: int
         """
-        fringe: PriorityQueue = PriorityQueue()
-        fringe.put(Node(robot_pos, shelter_pos, self.cost_lookup_table, 0))
-
-        seen: set = set()
-
-        while fringe.qsize() != 0:
-            current: Node = fringe.get()
-            if current.is_on_target():
-                return current.running_cost
-
-            for direction in helpers.cardinal_directions:
-                neighbour = self.grid_neighbours[(current.position, direction)]
-
-                if self.grid[neighbour.y][neighbour.x] == "#":
-                    continue
-                if neighbour in seen:
-                    continue
-
-                fringe.put(Node(neighbour, shelter_pos, self.cost_lookup_table, current.running_cost + 1))
-
-            seen.add(current.position)
-
-        return -1
+        return self.cost_lookup_table[robot_pos]
 
     def solve_individual(self) -> int:
         """
@@ -198,62 +176,6 @@ class Region:
             seen.add(tuple(current.positions))
 
         return -1
-
-class Node:
-    """
-    A class to represent a graph state for a single robot
-    """
-    def __init__(self, position: helpers.Point, target: helpers.Point, remaining_cost_lookup: defaultdict, running_cost: int) -> None:
-        """
-        _summary_
-
-        :param position: The current position of this robot
-        :type position: helpers.Point
-        :param target: The location of the shelter. Used to determine when to stop
-        :type target: helpers.Point
-        :param remaining_cost_lookup: A remaining cost heuristic lookup for A*. Keyed on helpers.Point
-        :type remaining_cost_lookup: defaultdict
-        :param running_cost: Total cost so far
-        :type running_cost: int
-        """
-        self.position: helpers.Point = position
-        self.target: helpers.Point = target
-        self.remaining_cost_lookup: dict = remaining_cost_lookup
-        self.running_cost: int = running_cost
-
-    def is_on_target(self) -> bool:
-        return self.position == self.target
-
-    def min_remaining_cost(self) -> int:
-        """
-        Return a heuristic for the remaining cost for this robot to move to its
-        shelter
-
-        In this case, because this is pre-solvable and exact, it can come from a
-        lookup table where each location has a pre-calculated distance to the
-        shelter
-
-        :return: The exact cost to move from the current position to the shelter
-        :rtype: int
-        """
-        return self.remaining_cost_lookup[self.position]
-
-    def total_cost(self) -> int:
-        return self.running_cost + self.min_remaining_cost()
-
-    def __lt__(self, other: Node):
-        """
-        Return whether this Node is less than another node based on total cost
-        so far and remaining cost
-
-        This is defined so it can be used in a priority queue
-
-        :param other: The other object to compare against
-        :type other: Node
-        :return: True if this has a lower total cost
-        :rtype: bool
-        """
-        return self.total_cost() < other.total_cost()
 
 class NodeBroadcast:
     """
