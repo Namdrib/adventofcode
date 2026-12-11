@@ -1,3 +1,4 @@
+from collections import namedtuple
 import math
 
 direction_to_coords_map: dict = {
@@ -79,32 +80,7 @@ def get_neighbours(
 
         yield Point(next_x, next_y)
 
-
-class Point:
-    def __init__(self, x, y) -> None:
-        self.x = x
-        self.y = y
-
-    def add(self, p) -> None:
-        self.x += p.x
-        self.y += p.y
-
-    def subtract(self, p) -> None:
-        self.x -= p.x
-        self.y -= p.y
-
-    def clone(self):
-        return Point(self.x, self.y)
-
-    def __eq__(self, p) -> bool:
-        return self.x == p.x and self.y == p.y
-
-    def __hash__(self) -> int:
-        return self.x + 2 * self.x * self.y + self.y
-
-    def __repr__(self) -> str:
-        return f"Point({self.x}, {self.y})"
-
+Point = namedtuple("Point", ["x", "y"])
 
 def rotate_clockwise(p: Point) -> Point:
     """
