@@ -171,6 +171,14 @@ class Region:
                 if tuple(next_robot_positions) in seen:
                     continue
 
+                # Don't consider any moves that would put is in a strictly worse
+                # position than right now - at least one robot must move closer
+                # to its shelter as a result of this move
+                if not any(
+                    self.cost_lookup_table[new_pos] < self.cost_lookup_table[old_pos] for old_pos, new_pos in zip(current.positions, next_robot_positions)
+                ):
+                    continue
+
                 fringe.put(NodeBroadcast(next_robot_positions, self.shelter_positions, self.cost_lookup_table, current.running_cost + 1))
 
             seen.add(tuple(current.positions))
