@@ -15,6 +15,8 @@ class Region:
     def __init__(self, grid: list):
         self.grid = grid
 
+        self.grid_neighbours: dict = {}
+
         self.robot_positions = []
         self.shelter_positions = []
 
@@ -25,6 +27,7 @@ class Region:
 
         self.find_points_of_interest()
         self.populate_cost_lookup_table()
+        self.populate_grid_neighbours()
 
     def find_points_of_interest(self) -> None:
         """
@@ -83,6 +86,20 @@ class Region:
 
                 seen.add(current[0])
 
+    def populate_grid_neighbours(self) -> None:
+        for y, row in enumerate(self.grid):
+            for x, _ in enumerate(row):
+                current = helpers.Point(x, y)
+                for direction in helpers.cardinal_directions:
+                    # Try to apply the direction to each robot
+                    next_x: int = x + helpers.direction_to_coords_map[direction]["x"]
+                    next_y: int = y + helpers.direction_to_coords_map[direction]["y"]
+                    if not helpers.in_range_2d(self.grid, next_x, next_y):
+                        continue
+
+                    neighbour = helpers.Point(next_x, next_y)
+                    self.grid_neighbours[(current, direction)] = current if self.grid[next_y][next_x] == "#" else neighbour
+
     def solve_robot_individual(
         self,
         robot_pos: helpers.Point,
@@ -107,12 +124,9 @@ class Region:
             if current.is_on_target():
                 return current.running_cost
 
-            for neighbour in helpers.get_neighbours(
-                current.position.x,
-                current.position.y,
-                self.grid,
-                helpers.cardinal_directions
-            ):
+            for direction in helpers.cardinal_directions:
+                neighbour = self.grid_neighbours[(current.position, direction)]
+
                 if self.grid[neighbour.y][neighbour.x] == "#":
                     continue
                 if neighbour in seen:
@@ -170,14 +184,7 @@ class Region:
 
                 # Try to apply the direction to each robot
                 for robot_position in current.positions:
-                    next_x: int = robot_position.x + helpers.direction_to_coords_map[direction]["x"]
-                    next_y: int = robot_position.y + helpers.direction_to_coords_map[direction]["y"]
-
-                    # Don't move if next position would be a wall
-                    if self.grid[next_y][next_x] == "#":
-                        next_robot_positions.append(robot_position)
-                    else:
-                        next_robot_positions.append(helpers.Point(next_x, next_y))
+                    next_robot_positions.append(self.grid_neighbours[(robot_position, direction)])
 
                 # Skip operations that would have done nothing
                 if next_robot_positions == current.positions:
