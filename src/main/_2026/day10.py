@@ -1,15 +1,17 @@
 #!/usr/bin/python3
-from collections import defaultdict
-from queue import PriorityQueue, Queue
 import sys
+from collections import defaultdict
 from pathlib import Path
+from queue import PriorityQueue, Queue
 
 sys.path.append(str(Path(__file__).resolve().parent.parent.parent.parent))
 
 from src.main.util import helpers
 
+
 def high_cost():
     return lambda: 9e9
+
 
 class Region:
     def __init__(self, grid: list):
@@ -76,7 +78,9 @@ class Region:
                 current: tuple = fringe.get()
                 self.cost_lookup_table[current[0]] = current[1]
 
-                for neighbour in helpers.get_neighbours(current[0].x, current[0].y, self.grid):
+                for neighbour in helpers.get_neighbours(
+                    current[0].x, current[0].y, self.grid
+                ):
                     if self.grid[neighbour.y][neighbour.x] == "#":
                         continue
                     if neighbour in seen:
@@ -98,7 +102,9 @@ class Region:
                         continue
 
                     neighbour = helpers.Point(next_x, next_y)
-                    self.grid_neighbours[(current, direction)] = current if self.grid[next_y][next_x] == "#" else neighbour
+                    self.grid_neighbours[(current, direction)] = (
+                        current if self.grid[next_y][next_x] == "#" else neighbour
+                    )
 
     def solve_robot_individual(
         self,
@@ -141,7 +147,9 @@ class Region:
         :rtype: int
         """
         fringe: PriorityQueue = PriorityQueue()
-        n: NodeBroadcast = NodeBroadcast(self.robot_positions, self.shelter_positions, self.cost_lookup_table, 0)
+        n: NodeBroadcast = NodeBroadcast(
+            self.robot_positions, self.shelter_positions, self.cost_lookup_table, 0
+        )
         fringe.put(n)
 
         seen: set = set()
@@ -151,7 +159,6 @@ class Region:
 
             # All robots are in a shelter simultaneously
             if current.is_on_target():
-                print(f"Solved for {self.robot_positions=}, {self.shelter_positions=}: {current.running_cost}")
                 return current.running_cost
 
             # For each direction
@@ -162,7 +169,9 @@ class Region:
 
                 # Try to apply the direction to each robot
                 for robot_position in current.positions:
-                    next_robot_positions.append(self.grid_neighbours[(robot_position, direction)])
+                    next_robot_positions.append(
+                        self.grid_neighbours[(robot_position, direction)]
+                    )
 
                 # Skip operations that would have done nothing
                 if next_robot_positions == current.positions:
@@ -175,21 +184,37 @@ class Region:
                 # position than right now - at least one robot must move closer
                 # to its shelter as a result of this move
                 if not any(
-                    self.cost_lookup_table[new_pos] < self.cost_lookup_table[old_pos] for old_pos, new_pos in zip(current.positions, next_robot_positions)
+                    self.cost_lookup_table[new_pos] < self.cost_lookup_table[old_pos]
+                    for old_pos, new_pos in zip(current.positions, next_robot_positions)
                 ):
                     continue
 
-                fringe.put(NodeBroadcast(next_robot_positions, self.shelter_positions, self.cost_lookup_table, current.running_cost + 1))
+                fringe.put(
+                    NodeBroadcast(
+                        next_robot_positions,
+                        self.shelter_positions,
+                        self.cost_lookup_table,
+                        current.running_cost + 1,
+                    )
+                )
 
             seen.add(tuple(current.positions))
 
         return -1
 
+
 class NodeBroadcast:
     """
     A class to represent a graph state for all robots at the same time
     """
-    def __init__(self, positions: list, targets: list, remaining_cost_lookup: dict, running_cost: int):
+
+    def __init__(
+        self,
+        positions: list,
+        targets: list,
+        remaining_cost_lookup: dict,
+        running_cost: int,
+    ):
         """
         _summary_
 
@@ -216,9 +241,7 @@ class NodeBroadcast:
         :return: Whether every robot is on a shelter simultaneously
         :rtype: bool
         """
-        return all(
-            p in self.targets for p in self.positions
-        )
+        return all(p in self.targets for p in self.positions)
 
     def min_remaining_cost(self) -> int:
         """
@@ -231,9 +254,7 @@ class NodeBroadcast:
         to its shelter
         :rtype: int
         """
-        return max(
-            self.remaining_cost_lookup[p] for p in self.positions
-        )
+        return max(self.remaining_cost_lookup[p] for p in self.positions)
 
     def total_cost(self) -> int:
         return self.running_cost + self.min_remaining_cost()
@@ -251,6 +272,7 @@ class NodeBroadcast:
         :rtype: bool
         """
         return self.total_cost() < other.total_cost()
+
 
 class Day10:
     """
@@ -314,6 +336,7 @@ class Day10:
 
         return count
 
+
 def main() -> None:
     """
     Main
@@ -323,6 +346,7 @@ def main() -> None:
 
     print(f"Part 1: {solver.part_one()}")
     print(f"Part 2: {solver.part_two()}")
+
 
 if __name__ == "__main__":
     main()
