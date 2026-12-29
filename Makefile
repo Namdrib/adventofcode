@@ -6,6 +6,10 @@ JFLAGS = -Xlint
 %.bin: %.cpp
 	g++ -o $@ $^ $(CFLAGS)
 
+# Keep checked builds separate from the normal day binaries.
+src/test/%.bin: src/main/%.cpp src/main/util/helpers.cpp
+	g++ -o $@ $< $(CFLAGS) -D_GLIBCXX_ASSERTIONS
+
 %.class: %.java
 	javac $^ $(JFLAGS)
 

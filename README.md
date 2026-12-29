@@ -10,6 +10,23 @@ make "$a" && time ./$a < $(echo "${a%*.*}_00.in" | sed 's/main/test/')
 Some java files are hardcoded to run with the main input already
 Otherwise, anything that expects input to come from stdin, can be done similarly
 
+## C++ sample tests
+
+From the repository root, run the following with Python 3, GNU Make and 64-bit g++ installed.
+
+```sh
+python3 -m unittest src.test.cpp_samples
+```
+
+This checks both parts of selected 2020 solutions and all 2021 solutions against
+the sample files in `src/test`. It does not need personal `_00.in` inputs.
+Make builds a separate binary under `src/test` for each day with libstdc++
+assertions enabled. Use `MAKEFLAGS=-j4` before the command to build in parallel.
+
+To add a case, put its input under `src/test/_YYYY/dayXX_NN.in` and add an entry
+like `"_2021/day01_01": (7, 5)` to `SAMPLES` in [cpp_samples.py](src/test/cpp_samples.py).
+Only list inputs that the program can run through both parts.
+
 ## Directory sturcture
 ```
 adventofcode/Makefile (file)
