@@ -48,7 +48,7 @@ int part_two(const vector<string> &in)
 	// calculate oxygen generator rating
 	vector<string> oxygen_strings(in);
 
-	for (size_t i = 0; i < in[0].size() && !oxygen_strings.empty(); i++)
+	for (size_t i = 0; i < in[0].size() && oxygen_strings.size() > 1; i++)
 	{
 		char the_most_common_bit = most_common_bit(oxygen_strings, i);
 
@@ -65,7 +65,7 @@ int part_two(const vector<string> &in)
 	// calculate co2 scrubber rating
 	vector<string> co2_strings(in);
 
-	for (size_t i = 0; i < in[0].size() && !co2_strings.empty(); i++)
+	for (size_t i = 0; i < in[0].size() && co2_strings.size() > 1; i++)
 	{
 		char the_most_common_bit = most_common_bit(co2_strings, i);
 

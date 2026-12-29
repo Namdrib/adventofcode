@@ -95,7 +95,7 @@ size_t part_one(const vector<string> &in, bool part_two)
 		bracket_string bs;
 		bool corrupted = false;
 
-		for (auto c : i)
+		for (auto c : s)
 		{
 			// bs is corrupted
 			if (!bs.add_char(c))
